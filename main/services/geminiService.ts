@@ -64,8 +64,8 @@ export class GeminiAssistant {
   private chat: Chat;
   private dynamicKnowledgeBase: string = "";
   
-  constructor() {
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  constructor(apiKey: string) {
+    const ai = new GoogleGenAI({ apiKey: apiKey });
     
     this.chat = ai.chats.create({
       model: 'gemini-3-flash-preview',
@@ -143,7 +143,7 @@ export class GeminiAssistant {
 
     } catch (error) {
       console.error("Gemini Interaction Error:", error);
-      return "I apologize, but I encountered a temporary error. Please try again.";
+      throw error; // Re-throw to handle in UI
     }
   }
 

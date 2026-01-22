@@ -4,6 +4,9 @@ import { Message } from './types';
 import { Button } from './components/Button';
 
 const App: React.FC = () => {
+  const [apiKey, setApiKey] = useState('');
+  const [isKeySet, setIsKeySet] = useState(false);
+  
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'welcome',
@@ -15,20 +18,32 @@ const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Initialize Gemini Service once
-  const gemini = useMemo(() => new GeminiAssistant(), []);
+  // Initialize Gemini Service when API Key is set
+  const gemini = useMemo(() => {
+    if (!isKeySet || !apiKey) return null;
+    return new GeminiAssistant(apiKey);
+  }, [apiKey, isKeySet]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    if (isKeySet) {
+      scrollToBottom();
+    }
+  }, [messages, isKeySet]);
+
+  const handleKeySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (apiKey.trim().length > 10) {
+      setIsKeySet(true);
+    }
+  };
 
   const handleSendMessage = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!input.trim() || isLoading) return;
+    if (!input.trim() || isLoading || !gemini) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -51,10 +66,11 @@ const App: React.FC = () => {
       
       setMessages(prev => [...prev, botMessage]);
     } catch (error) {
+      console.error(error);
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: 'model',
-        content: "I'm sorry, I'm having trouble connecting right now.",
+        content: "I'm sorry, I encountered an error. Please check your API Key and try again.",
         isError: true
       };
       setMessages(prev => [...prev, errorMessage]);
@@ -65,7 +81,7 @@ const App: React.FC = () => {
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || !gemini) return;
 
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -75,17 +91,71 @@ const App: React.FC = () => {
         
         const systemMsg: Message = {
           id: Date.now().toString(),
-          role: 'system', // Displayed differently or as a model note
+          role: 'system',
           content: `✅ Document "${file.name}" uploaded successfully! I can now answer questions based on its content.`
         };
         setMessages(prev => [...prev, systemMsg]);
       }
     };
     reader.readAsText(file);
-    // Reset input value to allow re-uploading the same file if needed
     e.target.value = '';
   };
 
+  // 1. API KEY ENTRY SCREEN
+  if (!isKeySet) {
+    return (
+      <div className="flex h-screen bg-slate-100 items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8 border border-slate-200">
+          <div className="flex justify-center mb-6">
+            <div className="w-16 h-16 rounded-full bg-teal-600 flex items-center justify-center shadow-lg">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11.536 19.464a2.5 2.5 0 01-.884.536L6.5 21l.5-4.146a2.5 2.5 0 01.536-.884l7.636-7.636A6 6 0 1015 7z" />
+              </svg>
+            </div>
+          </div>
+          
+          <h1 className="text-2xl font-bold text-center text-slate-800 mb-2">The Grand Hotel AI</h1>
+          <p className="text-center text-slate-500 mb-8 text-sm">
+            Enter your Google Gemini API Key to start the demo.
+          </p>
+
+          <form onSubmit={handleKeySubmit} className="space-y-4">
+            <div>
+              <label htmlFor="apiKey" className="block text-sm font-medium text-slate-700 mb-1">
+                API Key
+              </label>
+              <input
+                type="password"
+                id="apiKey"
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+                placeholder="AIzaSy..."
+                className="w-full bg-slate-50 border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-teal-500 focus:border-teal-500 p-3 shadow-inner"
+                required
+              />
+              <p className="mt-2 text-xs text-slate-400">
+                Your key is used only in this browser session and is never saved to a server.
+                <br/>
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" className="text-teal-600 hover:underline">
+                  Get a key here
+                </a>
+              </p>
+            </div>
+            
+            <Button 
+              type="submit" 
+              className="w-full justify-center"
+              disabled={apiKey.length < 10}
+            >
+              Start Concierge
+            </Button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. MAIN CHAT SCREEN
   return (
     <div className="flex h-screen bg-slate-100 items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-4xl bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col h-[85vh] md:h-[90vh] border border-slate-200">
