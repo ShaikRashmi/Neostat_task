@@ -1,0 +1,8 @@
+{
+  "name": "ZenBook AI Assistant",
+  "description": "An intelligent conversational booking assistant with RAG support, automated slot filling, and an integrated admin dashboard.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}

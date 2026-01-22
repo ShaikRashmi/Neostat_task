@@ -1,5 +1,0 @@
-{
-  "name": "Grand Hotel AI Assistant",
-  "description": "An intelligent booking assistant for The Grand Hotel, featuring RAG-based inquiries and a structured booking flow using Gemini API function calling.",
-  "requestFramePermissions": []
-}
